@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ResearchIndexBot について / About ResearchIndexBot</title>
+<style>
+  :root { --bg:#fff; --fg:#202124; --muted:#5f6368; --link:#1a0dab; --border:#dfe1e5; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#202124; --fg:#e8eaed; --muted:#9aa0a6; --link:#8ab4f8; --border:#5f6368; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.7 -apple-system,"Segoe UI",Roboto,"Hiragino Sans","Noto Sans JP",sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:32px 16px 64px; }
+  h1 { font-size:24px; } h2 { font-size:18px; margin-top:32px; } h3 { font-size:16px; margin-top:24px; }
+  a { color:var(--link); text-decoration:none; } a:hover { text-decoration:underline; }
+  code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size:14px; }
+  pre { border:1px solid var(--border); border-radius:8px; padding:12px; overflow:auto; white-space:pre-wrap; word-break:break-all; }
+  form { display:flex; gap:8px; margin:12px 0; } input { flex:1; min-width:0; padding:8px 12px; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--fg); font-size:16px; }
+  button { padding:8px 16px; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--fg); cursor:pointer; }
+  #out { color:var(--muted); white-space:pre-wrap; }
+  .en { margin-top:48px; border-top:1px solid var(--border); }
+</style>
+</head>
+<body>
+<main>
+<h1>ResearchIndexBot について</h1>
+<p>ResearchIndexBot は、Handlens の検索インデックスを作るためのクローラーです。<br>
+Handlens は、開発者が手元のマシンで動かす Web 検索ソフトウェアと、そのためのインデックスのバンドルです。個人が運営しています。ソフトウェアは公開の準備中です。</p>
+<p>ResearchIndexBot という名前は、2026 年 10 月から使っています。プロジェクト名を Handlens に決めたあとも、この名前は変えません。<br>
+すでに robots.txt に書かれている指定を、そのまま有効にしておくためです。</p>
+<h2>見分け方</h2>
+<p>User-Agent は次のとおりです。</p>
+<pre>Mozilla/5.0 (compatible; ResearchIndexBot/0.1; research web index for search; no model training; +https://handlens.github.io/bot/)</pre>
+<p>末尾の連絡先がこのページの URL になっているクロールが、Handlens プロジェクト自身によるものです。<br>
+個人の回線から取得しています。送信元の IP アドレスはまだ固定していません。固定したら、このページに載せます。</p>
+<h2>取得するもの</h2>
+<ul>
+  <li>robots.txt、サイトマップ(robots.txt の <code>Sitemap:</code> 行にあるもの。無ければ <code>/sitemap.xml</code> など)、HTML のページを取得します。</li>
+  <li>リクエストは GET だけです。Content-Type が HTML のものだけを読み、1 ページにつき 1 MiB を超えた分は読みません。</li>
+  <li>画像と PDF は取得しません。JavaScript の実行、ログイン、フォームの送信もしません。</li>
+</ul>
+<h2>取得したページの使い方</h2>
+<ul>
+  <li>検索用のインデックスを作ります。中身は、URL、タイトル、本文から作った単語のインデックスとベクトル、検索結果に表示する短い抜粋です。</li>
+  <li>生成 AI(言語モデル)の学習には使いません。学習用のデータとして第三者に渡すこともありません。</li>
+  <li>検索結果の並び順を整えるための小さなモデルの調整には、インデックスのページを用いています。<br>今後の調整では、学習を拒む意思表示(<code>Content-Signal: ai-train=no</code> など)のあるページを用いません。</li>
+  <li>配布するバンドルに、ページの本文は含めません。本文は運営者の手元の機械にだけ置き、インデックスを作ることと、運営者自身の検索に使います。<br>Common Crawl から得たページの本文が必要な利用者は、Common Crawl の公開データから各自で取得します。</li>
+</ul>
+<h2>robots.txt の扱い</h2>
+<ul>
+  <li><code>ResearchIndexBot</code> 宛ての指定があれば、それだけに従います。</li>
+  <li>無ければ、<code>*</code> 宛ての指定と <code>Googlebot</code> 宛ての指定の両方に従い、どちらか一方でも拒否しているページは取得しません(片方しか無ければ、ある方に従います)。</li>
+  <li>robots.txt は、1 回のクロールの中でも 24 時間ごとに読み直します。</li>
+  <li>robots.txt が 5xx か 429 を返すときや、接続できないときは、そのサイトのページを取得しません。<br>続けて取得できなければ、その回のクロールではそのサイトを見送ります。</li>
+  <li>robots.txt が無い(404 など、429 以外の 4xx)ときは、制限なしとして扱います。</li>
+  <li><code>&lt;meta name="robots" content="noindex"&gt;</code> か <code>X-Robots-Tag: noindex</code> のあるページは、インデックスに収録しません。<br><code>none</code> も <code>noindex</code> と同じに扱い、<code>googlebot</code> か <code>ResearchIndexBot</code> 宛てに書かれたもの(<code>&lt;meta name="googlebot" content="noindex"&gt;</code>、<code>X-Robots-Tag: googlebot: noindex</code> など)にも従います。</li>
+  <li><code>Crawl-delay</code> の指定があれば、その秒数より短い間隔では取得しません。従う指定が 2 つあるときは、長い方の秒数にします。<br><code>Crawl-delay</code> が 600 秒を超えるサイトは、その回のクロールでは取得しません。</li>
+  <li>リダイレクトは、その場ではたどりません。リダイレクト先を新しい URL として、ほかの URL と同じ規則(robots.txt と間隔)で取得します(1 つの URL から 5 回まで)。<br>robots.txt 自体のリダイレクトだけは、その場でたどります(5 回まで)。</li>
+</ul>
+<h2>取得の間隔と量</h2>
+<ul>
+  <li>1 つのサイト(ホスト)へのリクエストは、同時に 1 本までです。</li>
+  <li>同じ IP アドレスのサーバーへのリクエストも、ホスト名が違っても同時に 1 本までとし、前の応答から 1 秒以上あけて送ります。</li>
+  <li>応答を受け取ってから次のリクエストまでの間隔は、「1 秒」と「応答時間の平均の 3 倍」の長い方を基準に、0.9〜1.3 倍の範囲でばらつかせています。<br><code>Crawl-delay</code> があれば、ばらつかせた後もその秒数を下回りません。</li>
+  <li>403・429・5xx の応答や接続の失敗があるたびに、間隔を 2 倍にします(上限 60 秒。<code>Crawl-delay</code> がそれより長ければ、その秒数)。<br>5 回続けて失敗したら、その回のクロールではそのサイトの取得をやめます。</li>
+  <li>1 回のクロールで 1 つのサイトから新しく取得するページ数には、サイトごとに上限を決めています(最大で 10 万ページ)。すでに取得したページは、入口のページ(100 ページまで)だけを読み直します。</li>
+  <li>ページの応答は 8 秒で打ち切ります。</li>
+  <li>クロールは、1 回ごとに取得するページ数を決めて実行します。</li>
+</ul>
+<h2>取得を止めるには</h2>
+<p>robots.txt に次のように書いてください。一部だけを止める場合は、<code>Disallow: /private/</code> のように指定できます。</p>
+<pre>User-agent: ResearchIndexBot
+Disallow: /</pre>
+<ul>
+  <li>書き換えてから、遅くとも 24 時間で取得をやめます。</li>
+  <li>インデックスからは、次に公開するバージョンのバンドルで除外します。すでに配布したバンドルは利用者の手元にあるため、回収できません。</li>
+  <li>インデックスの大半は、Common Crawl のデータから作っています。Common Crawl の収集そのものを止めるには、<code>User-agent: CCBot</code> を拒否してください。</li>
+  <li>急ぐ場合や、robots.txt を変更できない場合は、下の連絡先に URL かホスト名をお知らせください。</li>
+</ul>
+<h2>連絡先</h2>
+<ul>
+  <li>メール: handlens.search@gmail.com</li>
+  <li>個人で運営しているため、返信まで数日かかることがあります。</li>
+</ul>
+<h2>第三者が動かす Handlens</h2>
+<p>Handlens はオープンソースとして公開する予定のソフトウェアで、公開の後は誰でもクローラーを動かせます。<br>
+ResearchIndexBot を名乗っていても、User-Agent の末尾がこのページの URL でないクロールは、このプロジェクトによるものではありません。<br>
+Handlens でクロールする方には、自分のクローラー名と連絡先を設定するようお願いしています。</p>
+<h2>これまでの経緯</h2>
+<p>2026 年 10 月に、.jp ドメインを中心に約 700 万ページを取得しました。<br>
+このときの User-Agent は、連絡先が <code>contact-not-set</code> のままでした。連絡先を示さずに取得したことをお詫びします。<br>
+また、このときのクローラーは <code>Crawl-delay</code> を読まず、ResearchIndexBot 宛ての指定が無いサイトでは <code>Googlebot</code> 宛ての指定(それも無ければ <code>*</code> 宛て)だけに従い、リダイレクト先を robots.txt で確かめていませんでした。今の扱いは、上に書いたとおりです。</p>
+
+<section class="en" lang="en">
+<h2>English</h2>
+<p>ResearchIndexBot is the crawler of Handlens, a self-hosted web search tool and its index bundles, run by an individual. The software is being prepared for release.<br>
+The name has been in use since October 2026 and will not change, so that any rules you have written for it in robots.txt remain in effect.</p>
+<p><b>What it fetches.</b> robots.txt, sitemaps and HTML pages only, by GET, reading at most 1 MiB per page. It does not fetch images or PDFs, run JavaScript, log in or submit forms.</p>
+<p><b>How the pages are used.</b> To build search indexes and the short snippets shown in results. They are never used to train generative AI models, nor passed on to others as training data.<br>
+A small ranking model is tuned on indexed pages; from now on, pages that signal an objection to training (for example <code>Content-Signal: ai-train=no</code>) are left out of that tuning.<br>
+Page text is not included in the bundles the project distributes; it stays on the operator's own machine, where it is used to build the index and for the operator's own searches.</p>
+<p><b>robots.txt.</b> Where there are rules addressed to ResearchIndexBot, it follows those and only those. Where there are none, it follows both the rules for <code>*</code> and those for Googlebot: a page that either of them disallows is not fetched. robots.txt is read again every 24 hours; while it answers 5xx or 429, or cannot be reached, nothing on the site is fetched, and any other 4xx counts as no robots.txt. It honours <code>noindex</code> and <code>none</code> in robots meta tags and in <code>X-Robots-Tag</code>, addressed to all robots, to Googlebot or to ResearchIndexBot. It honours <code>Crawl-delay</code>; when both groups give one, the longer one applies, and a site asking for more than 600 seconds is not crawled in that run. A redirect is not followed on the spot: its target is fetched later as a new URL, under the same rules.</p>
+<p><b>Rate.</b> One request at a time per host. After each answer, the next request waits the longer of one second and three times the average response time, with 0.9–1.3× jitter, and never less than the site's <code>Crawl-delay</code>. Requests to one IP address, whatever the host name, are also made one at a time, at least one second after the previous answer. The spacing doubles, up to 60 seconds (or the <code>Crawl-delay</code>, if longer), after each 403, 429, 5xx or connection error.</p>
+<p><b>Address.</b> The crawler runs on a home connection. Its IP address is not fixed yet; it will be listed here once it is.</p>
+<p><b>Opting out.</b> Add the following to your robots.txt. The crawler stops within 24 hours of the change, and your pages will be removed from the next bundle release; bundles that have already been downloaded cannot be recalled.</p>
+<pre>User-agent: ResearchIndexBot
+Disallow: /</pre>
+<p><b>Contact.</b> handlens.search@gmail.com. The project is run by one person, so a reply may take a few days.</p>
+</section>
+</main>
+</body>
+</html>
