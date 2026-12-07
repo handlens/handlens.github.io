@@ -42,7 +42,7 @@ Handlens は、開発者が手元のマシンで動かす Web 検索ソフトウ
   <li>検索用のインデックスを作ります。中身は、URL、タイトル、本文から作った単語のインデックスとベクトル、検索結果に表示する短い抜粋です。</li>
   <li>生成 AI(言語モデル)の学習には使いません。学習用のデータとして第三者に渡すこともありません。</li>
   <li>検索結果の並び順を整えるための小さなモデルの調整には、インデックスのページを用いています。<br>今後の調整では、学習を拒む意思表示(<code>Content-Signal: ai-train=no</code> など)のあるページを用いません。</li>
-  <li>配布するバンドルに、ページの本文は含めません。本文は運営者の手元の機械にだけ置き、インデックスを作ることと、運営者自身の検索に使います。<br>Common Crawl から得たページの本文が必要な利用者は、Common Crawl の公開データから各自で取得します。</li>
+  <li>配布するバンドルに、ページの本文は含めません。本文は運営者の手元の機械にだけ置き、インデックスを作ることと、運営者自身の検索に使います。Common Crawl から得たページは、インデックスを作るあいだだけ、運営者が借りたクラウドの機械(AWS)でも処理します。<br>Common Crawl から得たページの本文が必要な利用者は、Common Crawl の公開データから各自で取得します。</li>
 </ul>
 <h2>robots.txt の扱い</h2>
 <ul>
@@ -97,7 +97,7 @@ The name has been in use since October 2026 and will not change, so that any rul
 <p><b>What it fetches.</b> robots.txt, sitemaps and HTML pages only, by GET, reading at most 1 MiB per page. It does not fetch images or PDFs, run JavaScript, log in or submit forms.</p>
 <p><b>How the pages are used.</b> To build search indexes and the short snippets shown in results. They are never used to train generative AI models, nor passed on to others as training data.<br>
 A small ranking model is tuned on indexed pages; from now on, pages that signal an objection to training (for example <code>Content-Signal: ai-train=no</code>) are left out of that tuning.<br>
-Page text is not included in the bundles the project distributes; it stays on the operator's own machine, where it is used to build the index and for the operator's own searches.</p>
+Page text is not included in the bundles the project distributes; it stays on the operator's own machine, where it is used to build the index and for the operator's own searches. Pages obtained from Common Crawl are also processed on cloud machines the operator rents (AWS), only while the index is being built.</p>
 <p><b>robots.txt.</b> Where there are rules addressed to ResearchIndexBot, it follows those and only those. Where there are none, it follows both the rules for <code>*</code> and those for Googlebot: a page that either of them disallows is not fetched. robots.txt is read again every 24 hours; while it answers 5xx or 429, or cannot be reached, nothing on the site is fetched, and any other 4xx counts as no robots.txt. It honours <code>noindex</code> and <code>none</code> in robots meta tags and in <code>X-Robots-Tag</code>, addressed to all robots, to Googlebot or to ResearchIndexBot. It honours <code>Crawl-delay</code>; when both groups give one, the longer one applies, and a site asking for more than 600 seconds is not crawled in that run. A redirect is not followed on the spot: its target is fetched later as a new URL, under the same rules.</p>
 <p><b>Rate.</b> One request at a time per host. After each answer, the next request waits the longer of one second and three times the average response time, with 0.9–1.3× jitter, and never less than the site's <code>Crawl-delay</code>. Requests to one IP address, whatever the host name, are also made one at a time, at least one second after the previous answer. The spacing doubles, up to 60 seconds (or the <code>Crawl-delay</code>, if longer), after each 403, 429, 5xx or connection error. Sites that crawled sites link to are fetched up to 10 pages first, and up to 200 pages only when they are in Japanese and several other sites link to them.</p>
 <p><b>Address.</b> The crawler runs on a home connection. Its IP address is not fixed yet; it will be listed here once it is.</p>
